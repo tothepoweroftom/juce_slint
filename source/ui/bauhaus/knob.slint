@@ -1,0 +1,136 @@
+// RAUM knob — the "Arc" hero control. A coloured value ring around a
+// solid ink disc, with a ground-coloured pointer notch. The ring is
+// coloured by the parameter (accent). Drag vertically to change.
+
+import { BauhausTheme } from "theme.slint";
+
+export component BauhausKnob inherits Rectangle {
+    in-out property <float> value: 0.5;
+    in property <string> label: "";
+    in property <string> value-text: "";
+    in property <float> minimum: 0.0;
+    in property <float> maximum: 1.0;
+    in property <color> accent: BauhausTheme.accent;
+
+    callback changed(float);
+
+    width: 84px;
+    height: 108px;
+
+    property <float> norm: (value - minimum) / (maximum - minimum);
+    property <float> val-angle: 135 + norm * 270;
+
+    // Arc geometry: center (30,30), radius 26 in a 60x60 viewbox.
+    pure function ax(a: float) -> float { 30 + 26 * cos(a * 1deg) }
+    pure function ay(a: float) -> float { 30 + 26 * sin(a * 1deg) }
+
+    // Remaining track (full 270 degrees), ink at 12%.
+    Path {
+        x: (parent.width - 64px) / 2;
+        y: 4px;
+        width: 64px;
+        height: 64px;
+        viewbox-x: 0; viewbox-y: 0;
+        viewbox-width: 60; viewbox-height: 60;
+        stroke: BauhausTheme.track;
+        stroke-width: 5px;
+        MoveTo { x: ax(135); y: ay(135); }
+        ArcTo {
+            x: ax(405); y: ay(405);
+            radius-x: 26; radius-y: 26;
+            sweep: true; large-arc: true;
+        }
+    }
+
+    // Value ring, accent-coloured.
+    Path {
+        x: (parent.width - 64px) / 2;
+        y: 4px;
+        width: 64px;
+        height: 64px;
+        viewbox-x: 0; viewbox-y: 0;
+        viewbox-width: 60; viewbox-height: 60;
+        stroke: root.accent;
+        stroke-width: 5px;
+        MoveTo { x: ax(135); y: ay(135); }
+        ArcTo {
+            x: ax(root.val-angle); y: ay(root.val-angle);
+            radius-x: 26; radius-y: 26;
+            sweep: true;
+            large-arc: root.norm > 0.667;
+        }
+    }
+
+    // Solid ink disc (the knob body).
+    Rectangle {
+        x: parent.width / 2 - 21px;
+        y: 4px + 32px - 21px;
+        width: 42px;
+        height: 42px;
+        border-radius: 21px;
+        background: BauhausTheme.ink;
+    }
+
+    // Ground-coloured pointer notch over the disc.
+    Path {
+        x: (parent.width - 64px) / 2;
+        y: 4px;
+        width: 64px;
+        height: 64px;
+        viewbox-x: 0; viewbox-y: 0;
+        viewbox-width: 60; viewbox-height: 60;
+        stroke: BauhausTheme.ground;
+        stroke-width: 3px;
+        MoveTo {
+            x: 30 + 9 * cos(root.val-angle * 1deg);
+            y: 30 + 9 * sin(root.val-angle * 1deg);
+        }
+        LineTo {
+            x: 30 + 19 * cos(root.val-angle * 1deg);
+            y: 30 + 19 * sin(root.val-angle * 1deg);
+        }
+    }
+
+    // Value readout (tabular).
+    Text {
+        y: 72px;
+        width: parent.width;
+        text: root.value-text;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: BauhausTheme.muted;
+        horizontal-alignment: center;
+    }
+
+    // Tracked-out uppercase label.
+    Text {
+        y: 90px;
+        width: parent.width;
+        text: root.label;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 1.6px;
+        color: BauhausTheme.ink;
+        horizontal-alignment: center;
+    }
+
+    touch := TouchArea {
+        width: parent.width;
+        height: 68px;
+        property <float> start-value;
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left {
+                start-value = root.value;
+            }
+        }
+        moved => {
+            if self.pressed {
+                root.value = clamp(
+                    start-value - (self.mouse-y - self.pressed-y) / 170px * (root.maximum - root.minimum),
+                    root.minimum, root.maximum,
+                );
+                root.changed(root.value);
+            }
+        }
+    }
+}

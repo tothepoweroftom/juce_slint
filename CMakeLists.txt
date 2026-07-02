@@ -48,13 +48,51 @@ project(${PROJECT_NAME} VERSION ${CURRENT_VERSION})
 # Log build environment info (after project() so compiler info is available)
 include(PamplejuceLog)
 
+# ---------------------------------------------------------------------------
+# Slint (https://slint.dev) — UI layer compiled from .slint files to C++.
+# Building Slint from source requires the Rust toolchain (rustc/cargo).
+# This pulls the full Slint repo, so the first configure is slow.
+#
+# We build Slint STATIC (BUILD_SHARED_LIBS=OFF) so the runtime embeds into the
+# plugin bundle — no .dylib/.DLL to ship alongside. We also disable every
+# backend/renderer we don't use: JUCE hosts Slint via a custom platform +
+# SoftwareRenderer (see source/slint_juce/SlintJuce.h).
+# ---------------------------------------------------------------------------
+include(FetchContent)
+FetchContent_Declare(
+    Slint
+    GIT_REPOSITORY https://github.com/slint-ui/slint.git
+    GIT_TAG        v1.17.0
+    SOURCE_SUBDIR  api/cpp)
+
+# Must be set before MakeAvailable so Slint's option() calls pick them up.
+set(BUILD_SHARED_LIBS                   OFF CACHE BOOL "Build static libs" FORCE)
+set(SLINT_FEATURE_BACKEND_WINIT         OFF CACHE BOOL "" FORCE)
+set(SLINT_FEATURE_BACKEND_WINIT_X11     OFF CACHE BOOL "" FORCE)
+set(SLINT_FEATURE_BACKEND_WINIT_WAYLAND OFF CACHE BOOL "" FORCE)
+set(SLINT_FEATURE_BACKEND_QT            OFF CACHE BOOL "" FORCE)
+set(SLINT_FEATURE_RENDERER_FEMTOVG      OFF CACHE BOOL "" FORCE)
+set(SLINT_FEATURE_RENDERER_FEMTOVG_WGPU OFF CACHE BOOL "" FORCE)
+set(SLINT_FEATURE_RENDERER_SKIA         OFF CACHE BOOL "" FORCE)
+set(SLINT_FEATURE_RENDERER_SKIA_OPENGL  OFF CACHE BOOL "" FORCE)
+set(SLINT_FEATURE_RENDERER_SKIA_VULKAN  OFF CACHE BOOL "" FORCE)
+set(SLINT_FEATURE_RENDERER_SOFTWARE     ON  CACHE BOOL "" FORCE)
+set(SLINT_FEATURE_INTERPRETER           OFF CACHE BOOL "" FORCE)
+set(SLINT_FEATURE_LIVE_PREVIEW          OFF CACHE BOOL "" FORCE)
+set(SLINT_FEATURE_ACCESSIBILITY         OFF CACHE BOOL "" FORCE)
+set(SLINT_FEATURE_TESTING               OFF CACHE BOOL "" FORCE)
+set(SLINT_FEATURE_SYSTEM_TESTING        OFF CACHE BOOL "" FORCE)
+set(SLINT_FEATURE_MCP                   OFF CACHE BOOL "" FORCE)
+
+FetchContent_MakeAvailable(Slint)
+
 # JUCE is setup as a submodule in the /JUCE folder
 # Locally, you must run `git submodule update --init --recursive` once
 # and later `git submodule update --remote --merge` to keep it up to date
 # On Github Actions, this is done as a part of actions/checkout
 add_subdirectory(JUCE)
 
-# Add CLAP format
+# Add the CLAP format
 add_subdirectory(modules/clap-juce-extensions EXCLUDE_FROM_ALL)
 
 # Add any other modules you want modules here, before the juce_add_plugin call
@@ -112,6 +150,20 @@ include(SharedCodeDefaults)
 file(GLOB_RECURSE SourceFiles CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/source/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/source/*.h")
 target_sources(SharedCode INTERFACE ${SourceFiles})
 
+# ---------------------------------------------------------------------------
+# Slint UI layer.
+# GainUI.slint is compiled to C++ (generated "GainUI.h", class ui::GainUI) by
+# slint_target_sources. The generated header lands in CMAKE_CURRENT_BINARY_DIR
+# and is made visible to SharedCode's consumers (plugin, Tests, Benchmarks).
+# The Slint runtime is linked into SharedCode so every consumer can compile the
+# editor, which hosts the Slint UI. Each consumer also compiles its own copy of
+# the generated .cpp (see Tests.cmake / Benchmarks.cmake) so the ui::GainUI
+# symbols resolve in every binary — consistent with Pamplejuce's INTERFACE
+# SharedCode model where each binary compiles its own JUCE/editor units.
+# ---------------------------------------------------------------------------
+set(SLINT_GENERATED_UI_CPP "${CMAKE_CURRENT_BINARY_DIR}/slint_generated_GainUI_1.cpp")
+set_source_files_properties("${SLINT_GENERATED_UI_CPP}" PROPERTIES GENERATED ON)
+
 # Adds a BinaryData target for embedding assets into the binary
 include(Assets)
 
@@ -154,10 +206,24 @@ target_link_libraries(SharedCode
     juce_gui_extra
     juce::juce_recommended_config_flags
     juce::juce_recommended_lto_flags
-    juce::juce_recommended_warning_flags)
+    juce::juce_recommended_warning_flags
+    # Slint runtime (headers + lib) — the editor hosts a Slint UI, so every
+    # SharedCode consumer (plugin, Tests, Benchmarks) needs it.
+    Slint::Slint)
+
+# Make the generated GainUI.h findable by every SharedCode consumer.
+target_include_directories(SharedCode INTERFACE "${CMAKE_CURRENT_BINARY_DIR}")
 
 # Link the JUCE plugin targets our SharedCode target
 target_link_libraries("${PROJECT_NAME}" PRIVATE SharedCode)
+
+# Compile the .slint file to C++ and attach the generated sources to the plugin
+# target. slint_target_sources also adds CMAKE_CURRENT_BINARY_DIR (where
+# GainUI.h lives) to the plugin's include path.
+slint_target_sources("${PROJECT_NAME}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/source/ui/GainUI.slint"
+    NAMESPACE ui
+    LIBRARY_PATHS bauhaus="${CMAKE_CURRENT_SOURCE_DIR}/source/ui/bauhaus/bauhaus.slint")
 
 # IPP support, comment out to disable
 include(PamplejuceIPP)

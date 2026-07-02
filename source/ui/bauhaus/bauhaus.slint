@@ -1,0 +1,23 @@
+// @bauhaus library entry point — the RAUM design system.
+//
+// Plugins import the shared widgets with:
+//   import { BauhausTheme, BauhausKnob, BauhausFader, BauhausMeter,
+//            PresetSelector, LogoMark } from "@bauhaus";
+//
+// The Jost family (RAUM's geometric grotesque) is registered here for
+// every plugin that pulls in the library; the build helper puts the
+// TTFs on the slint include path.
+
+import "Jost-Regular.ttf";
+import "Jost-Medium.ttf";
+import "Jost-SemiBold.ttf";
+import "Jost-Bold.ttf";
+
+import { BauhausTheme } from "theme.slint";
+import { BauhausKnob } from "knob.slint";
+import { BauhausFader } from "fader.slint";
+import { BauhausMeter } from "meter.slint";
+import { PresetSelector } from "preset_selector.slint";
+import { LogoMark } from "logo.slint";
+
+export { BauhausTheme, BauhausKnob, BauhausFader, BauhausMeter, PresetSelector, LogoMark }

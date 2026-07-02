@@ -1,0 +1,108 @@
+// RAUM preset selector — a bordered selector that drops a menu of
+// presets. Yellow square marker, tracked label, ink caret. Picking an
+// item fires `selected(index)`.
+
+import { BauhausTheme } from "theme.slint";
+
+export component PresetSelector inherits Rectangle {
+    in property <[string]> presets;
+    in property <int> current: -1;
+    callback selected(int);
+
+    property <string> current-name: (root.current >= 0 && root.current < root.presets.length)
+        ? root.presets[root.current]
+        : "INIT";
+
+    min-width: 188px;
+    height: 34px;
+    background: BauhausTheme.inset;
+    border-width: BauhausTheme.border;
+    border-color: BauhausTheme.ink;
+
+    HorizontalLayout {
+        padding-left: 13px;
+        padding-right: 13px;
+        spacing: 11px;
+
+        Rectangle {
+            width: 8px;
+            height: 8px;
+            background: BauhausTheme.yellow;
+        }
+
+        Text {
+            text: root.current-name;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1.2px;
+            color: BauhausTheme.ink;
+            vertical-alignment: center;
+            horizontal-alignment: left;
+            horizontal-stretch: 1;
+        }
+
+        // Ink caret.
+        Path {
+            width: 7px;
+            height: 10px;
+            viewbox-x: 0; viewbox-y: 0;
+            viewbox-width: 7; viewbox-height: 10;
+            fill: BauhausTheme.ink;
+            MoveTo { x: 0; y: 0; }
+            LineTo { x: 7; y: 5; }
+            LineTo { x: 0; y: 10; }
+            Close { }
+        }
+    }
+
+    TouchArea {
+        clicked => { popup.show(); }
+    }
+
+    popup := PopupWindow {
+        x: 0;
+        y: root.height + 3px;
+        width: root.width;
+
+        Rectangle {
+            background: BauhausTheme.inset;
+            border-width: BauhausTheme.border;
+            border-color: BauhausTheme.ink;
+
+            VerticalLayout {
+                for name[idx] in root.presets: Rectangle {
+                    height: 31px;
+                    background: itemta.has-hover ? BauhausTheme.blue : BauhausTheme.inset;
+
+                    HorizontalLayout {
+                        padding-left: 13px;
+                        padding-right: 13px;
+                        spacing: 10px;
+
+                        Rectangle {
+                            width: 7px;
+                            height: 7px;
+                            background: idx == root.current ? BauhausTheme.yellow : transparent;
+                        }
+                        Text {
+                            text: name;
+                            font-size: 12px;
+                            font-weight: idx == root.current ? 700 : 600;
+                            letter-spacing: 1.2px;
+                            color: itemta.has-hover ? BauhausTheme.ground : BauhausTheme.ink;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                    }
+
+                    itemta := TouchArea {
+                        clicked => {
+                            root.selected(idx);
+                            popup.close();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,42 @@
+// RAUM metering — the "Square ladder". Each channel is a stack of 12
+// cells lit bottom-up: blue through the body, yellow nearing the top,
+// orange at the ceiling. Unlit cells sit at ink 10%. Display-only.
+
+import { BauhausTheme } from "theme.slint";
+
+component MeterColumn inherits VerticalLayout {
+    in property <float> level: 0.0;
+    in property <string> label: "";
+    spacing: 3px;
+    alignment: end;
+
+    for i in 12: Rectangle {
+        property <int> from-bottom: 11 - i;
+        property <bool> lit: from-bottom < round(root.level * 12);
+        width: 16px;
+        height: 8px;
+        background: !lit
+            ? BauhausTheme.unlit
+            : (from-bottom >= 10
+                ? BauhausTheme.orange
+                : (from-bottom >= 8 ? BauhausTheme.yellow : BauhausTheme.blue));
+    }
+
+    Text {
+        text: root.label;
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        color: BauhausTheme.muted;
+        horizontal-alignment: center;
+    }
+}
+
+export component BauhausMeter inherits HorizontalLayout {
+    in property <float> level-left: 0.0;
+    in property <float> level-right: 0.0;
+    spacing: 7px;
+
+    MeterColumn { level: root.level-left; label: "L"; }
+    MeterColumn { level: root.level-right; label: "R"; }
+}

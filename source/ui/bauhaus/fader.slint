@@ -1,0 +1,88 @@
+// RAUM fader — the "Fill" hero control. A hairline track, a coloured
+// fill from the bottom, and a full-width ink handle block. Drag
+// vertically to change.
+
+import { BauhausTheme } from "theme.slint";
+
+export component BauhausFader inherits Rectangle {
+    in-out property <float> value: 0.5;
+    in property <string> label: "";
+    in property <string> value-text: "";
+    in property <float> minimum: 0.0;
+    in property <float> maximum: 1.0;
+    in property <color> accent: BauhausTheme.accent;
+
+    callback changed(float);
+
+    width: 48px;
+    height: 196px;
+
+    property <float> norm: (value - minimum) / (maximum - minimum);
+
+    VerticalLayout {
+        spacing: 12px;
+
+        track := Rectangle {
+            width: 44px;
+            height: 150px;
+            horizontal-stretch: 0;
+
+            // Track rail.
+            Rectangle {
+                x: parent.width / 2 - 2px;
+                width: 4px;
+                background: BauhausTheme.track;
+            }
+            // Coloured fill from the bottom.
+            Rectangle {
+                x: parent.width / 2 - 2px;
+                width: 4px;
+                y: parent.height * (1.0 - root.norm);
+                height: parent.height * root.norm;
+                background: root.accent;
+            }
+            // Ink handle block.
+            Rectangle {
+                x: 0;
+                width: parent.width;
+                height: 18px;
+                y: clamp(parent.height * (1.0 - root.norm) - 9px, 0px, parent.height - 18px);
+                background: BauhausTheme.ink;
+            }
+
+            touch := TouchArea {
+                property <float> start-value;
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left {
+                        start-value = root.value;
+                    }
+                }
+                moved => {
+                    if self.pressed {
+                        root.value = clamp(
+                            start-value - (self.mouse-y - self.pressed-y) / 150px * (root.maximum - root.minimum),
+                            root.minimum, root.maximum,
+                        );
+                        root.changed(root.value);
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: root.label;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 1.4px;
+            color: BauhausTheme.ink;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: root.value-text;
+            font-size: 11px;
+            font-weight: 500;
+            color: BauhausTheme.muted;
+            horizontal-alignment: center;
+        }
+    }
+}

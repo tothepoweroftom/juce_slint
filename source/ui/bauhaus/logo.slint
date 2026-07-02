@@ -1,0 +1,26 @@
+// RAUM logo mark — an overlapping blue square and orange circle. The
+// brand's constructed-geometry signature.
+
+import { BauhausTheme } from "theme.slint";
+
+export component LogoMark inherits Rectangle {
+    in property <length> dim: 36px;
+    width: dim;
+    height: dim;
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: root.dim * 0.64;
+        height: root.dim * 0.64;
+        background: BauhausTheme.blue;
+    }
+    Rectangle {
+        x: root.dim - root.dim * 0.56;
+        y: root.dim - root.dim * 0.56;
+        width: root.dim * 0.56;
+        height: root.dim * 0.56;
+        border-radius: root.dim * 0.28;
+        background: BauhausTheme.orange;
+    }
+}

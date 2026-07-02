@@ -1,0 +1,212 @@
+// GainUI.slint — Bauhaus Gain + Pan utility, built on the @bauhaus library.
+//
+// Layout: header (logo + wordmark + preset selector + bypass), body (two
+// arc knobs + a stereo meter ladder), footer (primary triad dots + version).
+
+import { BauhausTheme, BauhausKnob, BauhausMeter, PresetSelector, LogoMark } from "@bauhaus";
+
+export component GainUI inherits Window {
+    in-out property <float> gain: 0.5;
+    in-out property <float> pan: 0.5;
+    in-out property <string> gain-text: "";
+    in-out property <string> pan-text: "";
+    in-out property <float> meter-left: 0.0;
+    in-out property <float> meter-right: 0.0;
+    in-out property <bool> bypassed: false;
+    in property <[string]> presets;
+    in-out property <int> current-preset: -1;
+    in-out property <string> out-text: "";
+
+    callback gain-changed(float);
+    callback pan-changed(float);
+    callback bypass-toggled();
+    callback preset-selected(int);
+
+    title: "BAUHAUS GAIN";
+    preferred-width: 496px;
+    preferred-height: 324px;
+    background: BauhausTheme.ground;
+    default-font-family: BauhausTheme.font;
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // ============ HEADER ============
+        Rectangle {
+            height: 62px;
+            vertical-stretch: 0;
+            background: BauhausTheme.ground;
+
+            Rectangle {
+                y: parent.height - 1.5px;
+                height: 1.5px;
+                background: BauhausTheme.hair;
+            }
+
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                spacing: 14px;
+
+                HorizontalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 13px;
+
+                    VerticalLayout {
+                        alignment: center;
+                        LogoMark { dim: 34px; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 4px;
+                        Text {
+                            text: "GAIN";
+                            font-size: 23px;
+                            font-weight: 700;
+                            letter-spacing: 4px;
+                            color: BauhausTheme.ink;
+                        }
+                        Text {
+                            text: "BAUHAUS UTILITY";
+                            font-size: 8.5px;
+                            font-weight: 500;
+                            letter-spacing: 3px;
+                            color: BauhausTheme.muted;
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    PresetSelector {
+                        presets: root.presets;
+                        current: root.current-preset;
+                        selected(i) => { root.preset-selected(i); }
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 86px;
+                        height: 34px;
+                        background: root.bypassed ? BauhausTheme.orange : BauhausTheme.accent;
+                        border-width: BauhausTheme.border;
+                        border-color: BauhausTheme.ink;
+                        Text {
+                            text: root.bypassed ? "BYPASS" : "ACTIVE";
+                            color: BauhausTheme.ground;
+                            font-size: 10px;
+                            font-weight: 600;
+                            letter-spacing: 1.4px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            width: parent.width;
+                            height: parent.height;
+                        }
+                        TouchArea { clicked => { root.bypass-toggled(); } }
+                    }
+                }
+            }
+        }
+
+        // ============ BODY ============
+        Rectangle {
+            vertical-stretch: 1;
+            background: BauhausTheme.ground;
+            opacity: root.bypassed ? 0.4 : 1.0;
+
+            HorizontalLayout {
+                padding: 22px;
+                spacing: 20px;
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                    background: BauhausTheme.inset;
+                    border-width: BauhausTheme.border;
+                    border-color: BauhausTheme.hair;
+
+                    VerticalLayout {
+                        alignment: center;
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: 20px;
+                            BauhausKnob {
+                                label: "GAIN";
+                                accent: BauhausTheme.blue;
+                                value <=> root.gain;
+                                value-text: root.gain-text;
+                                changed(v) => { root.gain-changed(v); }
+                            }
+                            BauhausKnob {
+                                label: "PAN";
+                                accent: BauhausTheme.orange;
+                                value <=> root.pan;
+                                value-text: root.pan-text;
+                                changed(v) => { root.pan-changed(v); }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: 96px;
+                    background: BauhausTheme.inset;
+                    border-width: BauhausTheme.border;
+                    border-color: BauhausTheme.hair;
+
+                    VerticalLayout {
+                        alignment: center;
+                        HorizontalLayout {
+                            alignment: center;
+                            BauhausMeter {
+                                level-left: root.meter-left;
+                                level-right: root.meter-right;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ============ FOOTER ============
+        Rectangle {
+            height: 34px;
+            vertical-stretch: 0;
+            background: BauhausTheme.ground;
+
+            Rectangle {
+                y: 0;
+                height: 1.5px;
+                background: BauhausTheme.hair;
+            }
+
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                spacing: 7px;
+
+                VerticalLayout { alignment: center; Rectangle { width: 9px; height: 9px; background: BauhausTheme.blue; } }
+                VerticalLayout { alignment: center; Rectangle { width: 9px; height: 9px; background: BauhausTheme.orange; } }
+                VerticalLayout { alignment: center; Rectangle { width: 9px; height: 9px; background: BauhausTheme.yellow; } }
+
+                Text {
+                    text: "BAUHAUS GAIN  ·  v0.1";
+                    font-size: 9.5px;
+                    font-weight: 500;
+                    letter-spacing: 1.6px;
+                    color: BauhausTheme.muted;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                Text {
+                    text: root.out-text;
+                    font-size: 9.5px;
+                    font-weight: 500;
+                    color: BauhausTheme.muted;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}

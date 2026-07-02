@@ -1,0 +1,33 @@
+// RAUM design tokens — the BauHaus brand's design language.
+//
+// Bauhaus geometry for sound: flat color, hard edges, a primary
+// palette (blue / orange / yellow) over black ink on a warm paper
+// ground. No rounded corners (except true circles), no gradients,
+// no shadows. Type is Jost — a clean geometric grotesque.
+
+export global BauhausTheme {
+    // Surfaces
+    out property <color> page: #C7C0B0;     // outer window / desktop ground
+    out property <color> ground: #F0E9D8;   // panel ground
+    out property <color> inset: #FBF6EA;     // recessed wells (visualizer, faders)
+    out property <color> ink: #141310;       // near-black
+
+    // Primaries
+    out property <color> blue: #2C6BAA;
+    out property <color> orange: #E8521E;
+    out property <color> yellow: #F2B233;
+
+    // Ink at alpha — hairlines, tracks, muted text, unlit meter cells.
+    out property <color> hair: #14131029;    // ~16% — 1.5px dividers/borders
+    out property <color> track: #1413101F;   // ~12% — control tracks
+    out property <color> unlit: #1413101A;    // ~10% — unlit meter cells
+    out property <color> muted: #1413109E;   // ~62% — secondary text
+
+    // The accent colour the brand reaches for first.
+    out property <color> accent: #2C6BAA;
+
+    // Geometry / type
+    out property <length> unit: 8px;          // base grid module
+    out property <length> border: 1.5px;      // the one true stroke weight
+    out property <string> font: "Jost";
+}
